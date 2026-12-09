@@ -1,75 +1,74 @@
-<div align="center">
-  <p><img src="https://avatars.githubusercontent.com/u/281187319?s=240&v=4" width="120" alt="AeP Labs shield logo"/></p>
-  <h1>AeP Labs — AeP Sentinel</h1>
-  <p><strong>Physical Safety Switch for Autonomous AI Agents</strong></p>
-  <p><em>Solely conceived and authored by founder Stephen D. Smith (AeP Labs) · Patent Pending (USPTO Customer #225171) · SAM.gov Active (CAGE 1A8N0 · UEI Q4AXQU1JK7A7)</em></p>
-  <p>
-    <img src="https://img.shields.io/badge/Website-aep--labs.com-0D9488?style=flat-square" alt="Website"/>
-    <img src="https://img.shields.io/badge/Math-I64F64%20Fixed--Point-emerald?style=flat-square" alt="Deterministic Math"/>
-    <img src="https://img.shields.io/badge/Formal%20Proofs-Formal%20Verification%20Harnesses%20%7C%209%20dudect-blueviolet?style=flat-square" alt="Formal Verification"/>
-    <img src="https://img.shields.io/badge/Hardware%20TEEs-Nitro%20%7C%20SEV--SNP%20%7C%20Hopper%20%2F%20B200%20CC-0052CC?style=flat-square" alt="Hardware TEEs"/>
-    <img src="https://img.shields.io/badge/Edge%20Interlock-RP2350%20(~%2421%20BOM)-orange?style=flat-square" alt="Edge Interlock"/>
-    <img src="https://img.shields.io/badge/License-Apache%202.0%20%7C%20BUSL--1.1%20%7C%20Commercial-blue?style=flat-square" alt="3-Tier License"/>
-  </p>
-</div>
+![AeP Labs](banner.png)
+
+# AeP Labs — AeP Sentinel
+
+**Identity is not authorization.**
+
+AeP Labs builds the assurance layer for autonomous AI agents: containment, attestation, and underwriting. Sentinel mediates what an agent is allowed to do, verifies the environment it runs in, and produces signed evidence of what happened.
 
 ---
 
-## 🔒 Your AI Agent Cannot Spend or Act Without Hardware Permission
+## How Sentinel Works
 
-**AeP Sentinel** locks each autonomous AI agent's cryptographic signing key (`ECDSA P-256/P-384`, `Ed25519`, `ML-DSA-87`) inside an isolated hardware chip — cloud hardware Trusted Execution Environments or a `~$21` bare-metal edge microcontroller (`RP2350`) — and checks cumulative behavior over time in deterministic 128-bit `I64F64` fixed-point arithmetic before signing any action.
+Sentinel holds each agent's signing key (ECDSA P-256/P-384, Ed25519) inside isolated hardware, a cloud Trusted Execution Environment or an edge device, and evaluates cumulative behavior over time in deterministic 128-bit I64F64 fixed-point arithmetic before signing any action.
 
-- **Unexported Hardware Signing Key**: Generated inside volatile enclave or microcontroller RAM and never exported; relying APIs pin the attested public key. A compromised host OS can deny, delay, or reorder calls, but cannot inspect volatile memory, extract the key, or obtain out-of-policy signatures.
-- **Catches Slow, Multi-Step Drains**: Static hardware/MPC signers enforcing single-call caps and static allowlists (e.g., Turnkey on AWS Nitro, Fireblocks) approve 49 consecutive `$4,800` transfers (`$235.2k` drained) under a `$5,000` single-call limit. AeP Sentinel evaluates stateful sequential drift (`OU + GARCH(1,1) + Page's CUSUM`) over RFC 8785 canonicalized payloads into 5 rulings (`ALLOW`, `MODIFY`, `STEP_UP`, `DEFER`, `DENY`) — with zero second-AI judges and zero model weights required.
-- **Cryptographic Proof of Consequence**: On `DENY`, the chip latches authority, zeroizes the volatile signing key, emits attested evidence of key zeroization and a fresh-nonce-bound Proof of Physical Consequence (`PoPC`) state-delta receipt, and commits to a tamper-evident RFC 6962 (`SHA-256 / SHA-384 / SHA3-256`) audit trail without storing raw prompts.
+- **Unexported hardware signing key:** generated inside volatile enclave memory and never exported; relying APIs pin the attested public key. A compromised host OS can deny, delay, or reorder calls, but cannot inspect volatile memory, extract the key, or obtain out-of-policy signatures.
+- **Catches slow, multi-step drains:** static signers enforcing single-call caps and static allowlists approve 49 consecutive $4,800 transfers ($235,200 drained) under a $5,000 single-call limit. Sentinel evaluates stateful sequential drift (OU + GARCH(1,1) + Page's CUSUM) over RFC 8785 canonicalized payloads and returns one of five rulings: ALLOW, MODIFY, STEP_UP, DEFER, DENY. No second-AI judges and no model weights required.
+- **Evidence on denial:** on DENY, authority is latched and mediated signing halts. The system emits a fresh-nonce-bound Proof of Physical Consequence (PoPC) state-delta receipt and commits to a tamper-evident RFC 6962 (SHA-256 / SHA-384 / SHA3-256) audit trail without storing raw prompts.
 
 ---
 
-## ⚙️ Supported Hardware & Trust Boundaries
+## Hardware and Trust Boundaries
+
+Verified live:
 
 | Platform | Hardware Target | Trust Boundary |
-|---|---|---|
-| **AWS Nitro Enclaves** | `c6i.xlarge` / `c7i.16xlarge` | Isolates volatile key custody from the parent EC2 OS (trusts the AWS Nitro hypervisor). |
-| **AMD EPYC SEV-SNP** | AWS SEV-SNP · Azure `Standard_DC2as_v5` · GCP `N2D` | Hardware-encrypted Confidential VM memory protecting against a hostile cloud hypervisor. |
-| **NVIDIA Hopper / Blackwell CC** | H100 / B200 Confidential Computing (`SPDM 1.2` PCIe) | Enterprise GPU Confidential Computing attestation (local dev simulations on consumer GPUs lack CC fuses). |
-| **Edge Physical Interlock** | `RP2350 + INA260 + PROFET+ + TPL5010 + ISO7721` (`~$21` BOM) | Bare-metal hardware safety switch cutting payload power while logging electrical `ΔI` `PoPC` receipts. |
+| --- | --- | --- |
+| **AWS Nitro Enclaves** | c6i.xlarge / c7i.16xlarge | Isolates volatile key custody from the parent EC2 OS (trusts the AWS Nitro hypervisor). |
+| **AMD EPYC SEV-SNP** | AWS SEV-SNP · Azure Standard_DC4as_v5 · GCP N2D | Hardware-encrypted Confidential VM memory protecting against a hostile cloud hypervisor. |
+
+Targets, fail-closed until verified:
+
+| Platform | Status |
+| --- | --- |
+| **NVIDIA Hopper / Blackwell Confidential Computing** | Attestation path in development (SPDM 1.2); not a verified platform. |
+| **Intel TDX** | Fails closed; not implemented. |
+| **Edge physical interlock (RP2350)** | Bench target for the hardware power-cut path; not yet built. |
 
 ---
 
-## 📊 Measured TRL 4 Baselines vs. Phase I Hardware Targets
+## Measured Baselines (TRL 4)
 
-* **Deterministic 128-Bit `I64F64` Math (`10^7` steps vs. 106-bit Dekker/Knuth Double-Double)**: `2.93 × 10⁻¹⁷` max OU error (~324× tighter than IEEE-754 `f64`), `2.04 × 10⁻¹⁹` max exogenous `GARCH(1,1)` error (~5,309× tighter), and `4.76 × 10⁻¹⁵` max endogenous `GARCH(1,1)` error (~239× tighter).
-* **Software Stream Severance (Measured · Local OS Loopback TCP)**: **`0.62 ms` (`0.6188 ms`) p99** (`0.4768 ms` p50) across **24 adversarial streams** with **`0/12` false halts** across concurrent benign streams (`1.73 ms` [`1.7258 ms`] p99 with synchronous disk `PoPC` persistence; `simulation=true`, outside a hardware TEE).
-* **Automated & Formal Assurance**: an extensive automated test suite with formal verification harnesses across Rust, Python, TypeScript, and simulation suites; **9 user-space `dudect` timing suites** (`20,000` samples/class, CI gate `|t| < 10`; no detected timing leakage); and machine-code disassembly audits verifying volatile key-wipe retention.
-* **Phase I Targets**: sub-millisecond severance (p99 0.62 ms on the host software path); bare-metal SEV-SNP speed benchmarking and adaptive sleeper-agent evaluations scoped for prospective Phase I independent testing with **George Mason University (SECSAT Lab)** (AeP Labs holds an executed Sponsored Research Agreement with George Mason University (SECSAT Lab), effective April 2026 to April 2028; zero background-IP ownership, code authorship, or license).
+- **Deterministic 128-bit I64F64 math (10^7 steps vs. 106-bit Dekker/Knuth double-double):** 2.93 × 10⁻¹⁷ max OU error, 2.04 × 10⁻¹⁹ max exogenous GARCH(1,1) error, 4.76 × 10⁻¹⁵ max endogenous GARCH(1,1) error.
+- **Software stream severance (measured, local OS loopback TCP):** 0.62 ms p99 (0.4768 ms p50) across 24 adversarial streams with 0/12 false halts across concurrent benign streams (1.73 ms p99 with synchronous disk PoPC persistence; simulation=true, outside a hardware TEE).
+- **Timing assurance:** 9 user-space dudect timing suites (20,000 samples/class, CI gate |t| < 10; no detected timing leakage).
+- **Prospective Phase I evaluation:** bare-metal SEV-SNP benchmarking and adaptive sleeper-agent evaluations are scoped for prospective Phase I independent testing with George Mason University (SECSAT Lab). AeP Labs holds an executed Sponsored Research Agreement with George Mason University (SECSAT Lab), effective April 2026 to April 2028, with zero background-IP ownership, code authorship, or license granted to GMU.
 
 ---
 
-## ⚖️ 3-Tier Open-Core Architecture
+## 3-Tier Open-Core Architecture
 
 | Tier | License | Functional Scope |
-|---|---|---|
-| **Tier 1: Developer Commons & Verifiers** | **`Apache-2.0`** | Client SDKs (`aep-sdk` / `@aep/sdk` preview kits), RFC 8785 JCS canonicalization helpers, Envoy/MCP gateway policy filters, and standalone multi-cloud hardware quote & `PoPC` receipt verifiers (`Apache-2.0 § 3` grants zero implied patent license to Tier 2 or Tier 3 runtimes). |
-| **Tier 2: Protocol Core & Risk Engine** | **`BUSL-1.1`** *(Source-Available)* | `zero-std / bare-metal` deterministic fixed-point sequential behavioral risk kernel (`OU + GARCH(1,1) + Page's CUSUM`), hardware TEE quote & attestation drivers, tamper-evident Merkle `PoPC` audit journal, streaming containment server, and formal/timing verification suites. |
-| **Tier 3: Enterprise Platform & Hardware Interlock** | **Proprietary Commercial** | Production Confidential VM enclave custodian runtime (holding unexported volatile signing keys), bare-metal `RP2350` physical power interlock firmware, `PoPC` compliance/insurability packs, and enterprise SLAs (**$5,000–$8,000 per authority signing key / protected enclave per year**; target **$50k/yr** 10-key pilots scaling to **$250k+/yr** enterprise deployments). |
+| --- | --- | --- |
+| **Tier 1: Developer Commons & Verifiers** | **Apache-2.0** | Client SDKs, RFC 8785 JCS canonicalization helpers, Envoy/MCP gateway policy filters, and standalone multi-cloud hardware quote & PoPC receipt verifiers (Apache-2.0 § 3 grants zero implied patent license to Tier 2 or Tier 3 runtimes). |
+| **Tier 2: Protocol Core & Risk Engine** | **BUSL-1.1** (source-available) | zero-std / bare-metal deterministic fixed-point sequential behavioral risk kernel (OU + GARCH(1,1) + Page's CUSUM), hardware TEE quote & attestation drivers, tamper-evident Merkle PoPC audit journal, streaming containment server, and formal/timing verification suites. |
+| **Tier 3: Enterprise Platform & Hardware Interlock** | **Proprietary Commercial** | Production Confidential VM enclave custodian runtime (holding unexported volatile signing keys), bare-metal RP2350 physical power interlock firmware, PoPC compliance/insurability packs, and enterprise SLAs. Commercial licensing; terms on request. |
 
-> **Pre-Filing Visibility Posture:** All code repositories in the `AeP-Agent-Economic-Protocol` organization remain `Private` through USPTO Nonprovisional Omnibus Patent Application filing confirmation.
-
----
-
-## 🔗 Canonical Resources (`aep-labs.com`)
-
-* **[System Overview & Interactive Architecture](https://aep-labs.com/)**: Plain-English overview, 3-step containment stage, 10-line gateway/SDK setup, and honest threat limits.
-* **[Interactive Browser Verifier](https://aep-labs.com/verify)**: Live in-browser tests for RFC 8785 duplicate-key tampering, genuine AWS Nitro `COSE_Sign1` receipts, tamper-evident audit logs, and `RP2350` power cutoff proofs.
-* **[Speed & Proof Benchmarks](https://aep-labs.com/benchmarks)**: Disaggregated TRL 4 measurements vs. Phase I targets, an extensive automated test suite with formal verification harnesses, and `9` `dudect` suites.
-* **[Research & Prospective Phase I Agenda](https://aep-labs.com/research)**: AeP Sentinel open research agenda and prospective Phase I GMU SECSAT Lab evaluation scope.
-* **[Government Capability Statement](https://aep-labs.com/federal)**: Printable 1-page federal brief (`CAGE 1A8N0` · `UEI Q4AXQU1JK7A7` · `NAICS 541715` · `DFARS 252.227-7014/7015`).
-* **[Security Disclosure Policy](https://aep-labs.com/disclosure)**: RFC 9116 manifest (`/.well-known/security.txt`), 3-step metadata-first encrypted handshake, and good-faith safe harbor (zero implied patent license).
+> **Visibility:** Code repositories in this organization are currently private. Public release is staged and will be announced here.
 
 ---
 
-<div align="center">
-  <sub><strong>AeP Labs</strong> · 5191 78th St Cir E, Bradenton, FL 34203 · SAM.gov UEI <code>Q4AXQU1JK7A7</code> · CAGE <code>1A8N0</code> · Contact: <a href="mailto:stephen@aep-labs.com">stephen@aep-labs.com</a></sub>
-  <br/>
-  <sub>Sole Inventor &amp; Code Author: Stephen D. Smith · Patent Pending (6 U.S. Provisional Applications + Nonprovisional Omnibus in preparation; USPTO Customer #225171) · Prospective NIST AISIC black-box candidate (AeP Labs is a member of the NIST AI Consortium under an executed CRADA (CN-26-0185, executed November 2026); zero IP license granted)</sub>
-</div>
+## Canonical Resources (aep-labs.com)
+
+- **System Overview & Interactive Architecture**: Plain-English overview, 3-step containment stage, 10-line gateway/SDK setup, and honest threat limits. https://aep-labs.com
+- **Interactive Browser Verifier**: Live in-browser tests for RFC 8785 duplicate-key tampering, genuine AWS Nitro COSE_Sign1 receipts, tamper-evident audit logs, and RP2350 power cutoff proofs.
+- **Speed & Proof Benchmarks**: Disaggregated TRL 4 measurements vs. Phase I targets.
+- **Research & Prospective Phase I Agenda**: AeP Sentinel open research agenda and prospective Phase I GMU SECSAT Lab evaluation scope.
+- **Government Capability Statement**: Printable 1-page federal brief (CAGE 1A8N0 · UEI Q4AXQU1JK7A7 · NAICS 541715).
+- **Security Disclosure Policy**: RFC 9116 manifest (/.well-known/security.txt), 3-step metadata-first encrypted handshake, and good-faith safe harbor (zero implied patent license).
+
+---
+
+**AeP Labs** · Bradenton, FL · SAM.gov UEI Q4AXQU1JK7A7 · CAGE 1A8N0 · Contact: stephen@aep-labs.com
+
+Sole Inventor & Code Author: Stephen D. Smith · U.S. Nonprovisional Application No. 19/920,978, filed December 8, 2026, claiming benefit of six U.S. provisional applications (USPTO Customer #225171) · Member, NIST AI Consortium (CRADA CN-26-0185, executed November 2026)
